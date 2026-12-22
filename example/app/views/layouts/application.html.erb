@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Business Central OAuth2 demo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <%= csrf_meta_tags %>
+    <style>
+      body { font: 16px system-ui, sans-serif; max-width: 900px; margin: 3rem auto; padding: 0 1rem; }
+      button { padding: .6rem 1rem; cursor: pointer; }
+      pre { background: #f4f4f4; padding: 1rem; overflow: auto; }
+    </style>
+  </head>
+  <body>
+    <h1>Business Central OAuth2 demo</h1>
+    <% if flash[:alert] %><p role="alert"><%= flash[:alert] %></p><% end %>
+    <%= yield %>
+  </body>
+</html>

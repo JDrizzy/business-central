@@ -1,0 +1,8 @@
+<h2>Vendors</h2>
+<p><%= link_to 'Reload vendors', vendors_path %> · <%= link_to 'Home', root_path %></p>
+<% if @vendors.empty? %>
+  <p>No vendors were returned for this company.</p>
+<% else %>
+  <pre><%= JSON.pretty_generate(@vendors) %></pre>
+<% end %>
+<%= button_to 'Sign out of demo', logout_path, method: :delete %>
