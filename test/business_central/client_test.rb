@@ -28,7 +28,7 @@ class BusinessCentral::ClientTest < Minitest::Test
         body: {
           access_token: test_access_token,
           refresh_token: '456',
-          expires_in: (Time.now + 3600).to_i,
+          expires_in: 3600,
           token_type: 'Bearer'
         }.to_json
       )
@@ -67,57 +67,66 @@ class BusinessCentral::ClientTest < Minitest::Test
         body: {
           access_token: test_access_token,
           refresh_token: '101112',
-          expires_in: (Time.now + 3600).to_i,
+          expires_in: 3600,
           token_type: 'Bearer'
         }.to_json
       )
 
     response = @client.refresh_token
     assert_equal test_access_token, response.token
+    assert_equal '101112', response.refresh_token
+    assert_same response, @client.access_token
   end
 
-  def test_authorize_throws_exception
-    stub_request(:get, BusinessCentral::Client::DEFAULT_LOGIN_URL)
-      .to_return(
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-        body: { error: 'unknown error' }.to_json
-      )
+  def test_authorize_encodes_parameters_without_changing_input
+    params = { state: 'a&b = c' }
+    uri = URI(@client.authorize(params, oauth_authorize_callback: 'https://example.com/callback'))
+    query = URI.decode_www_form(uri.query).to_h
+    assert_equal 'a&b = c', query['state']
+    assert_equal 'code', query['response_type']
+    assert_equal 'https://api.businesscentral.dynamics.com', query['resource']
+    assert_equal({ state: 'a&b = c' }, params)
+  end
 
-    mock = Minitest::Mock.new
-    def mock.authorize_url(_arguments)
-      response = Faraday.get(BusinessCentral::Client::DEFAULT_LOGIN_URL)
-      response = OAuth2::Response.new(response)
-      raise OAuth2::Error, response
-    end
+  def test_request_token_sends_credentials_and_code
+    @client = BusinessCentral::Client.new(application_id: 'app', secret_key: 'secret')
+    stub_request(:post, "#{BusinessCentral::Client::DEFAULT_LOGIN_URL}/oauth2/token?resource=https://api.businesscentral.dynamics.com")
+      .with(body: { 'grant_type' => 'authorization_code', 'code' => 'a&b',
+                    'redirect_uri' => 'https://example.com/callback',
+                    'client_id' => 'app', 'client_secret' => 'secret' })
+      .to_return(status: 200, body: { access_token: 'token', expires_in: 3600 }.to_json)
+    token = @client.request_token('a&b', oauth_token_callback: 'https://example.com/callback')
+    assert_equal 'token', token.token
+    assert_in_delta Time.now.to_i + 3600, token.expires_at, 2
+    refute token.expired?
+  end
 
-    OAuth2::Strategy::AuthCode.stub(:new, mock) do
-      assert_raises(BusinessCentral::ApiException) do
-        @client.authorize
-      end
+  def test_request_token_errors
+    { 'invalid_client' => BusinessCentral::InvalidClientException,
+      'invalid_grant' => BusinessCentral::InvalidGrantException,
+      'unknown' => BusinessCentral::ApiException }.each do |error, exception|
+      stub_request(:post, /login.microsoftonline.com/)
+        .to_return(status: 400, body: { error: error, error_description: 'details' }.to_json)
+      assert_raises(exception) { @client.request_token }
     end
   end
 
-  def test_request_token_throws_exception
-    stub_request(:get, BusinessCentral::Client::DEFAULT_URL)
-      .to_return(
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-        body: { error: 'token error' }.to_json
-      )
-
-    mock = Minitest::Mock.new
-    def mock.get_token(*_params)
-      response = Faraday.get(BusinessCentral::Client::DEFAULT_URL)
-      response = OAuth2::Response.new(response)
-      raise OAuth2::Error, response
+  def test_invalid_token_responses
+    ['not json', '{}', 'null', '[]'].each do |body|
+      stub_request(:post, /login.microsoftonline.com/).to_return(status: 200, body: body)
+      assert_raises(BusinessCentral::ApiException) { @client.request_token }
     end
+  end
 
-    OAuth2::Strategy::AuthCode.stub(:new, mock) do
-      assert_raises(BusinessCentral::ApiException) do
-        @client.request_token
-      end
-    end
+  def test_refresh_preserves_refresh_token_when_not_rotated
+    @client.authorize_from_token(token: 'old', refresh_token: 'refresh', expires_at: 1)
+    assert @client.access_token.expired?
+    stub_request(:post, /login.microsoftonline.com/)
+      .with(body: hash_including('grant_type' => 'refresh_token', 'refresh_token' => 'refresh'))
+      .to_return(status: 200, body: { access_token: 'new', expires_in: 3600 }.to_json)
+    refreshed = @client.refresh_token
+    assert_equal 'refresh', refreshed.refresh_token
+    assert_same refreshed, @client.access_token
   end
 
   def test_refresh_token_throws_invalid_grant_exception
