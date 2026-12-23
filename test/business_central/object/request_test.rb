@@ -45,6 +45,15 @@ class BusinessCentral::Object::RequestTest < Minitest::Test
     assert_equal 'value2', response.first[:display_name]
   end
 
+  def test_get_request_uses_builtin_access_token
+    @client.authorize_from_token(token: 'access-token')
+    stub_request(:get, @url)
+      .with(headers: { 'Authorization' => 'Bearer access-token' })
+      .to_return(status: 200, body: { value: [] }.to_json)
+
+    assert_empty BusinessCentral::Object::Request.get(@client, @url)
+  end
+
   def test_patch_request
     stub_request(:patch, @url)
       .to_return(

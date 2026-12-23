@@ -1,7 +1,6 @@
-require 'oauth2'
-require 'oauth2/error'
 require 'net/http'
 require 'json'
+require 'uri'
 
 require 'refinements/strings'
 
@@ -17,6 +16,8 @@ require 'business_central/object/picture'
 require 'business_central/object/attachments'
 
 require 'business_central/exceptions'
+require 'business_central/oauth2/access_token'
+require 'business_central/oauth2'
 require 'business_central/client'
 require 'business_central/web_service'
 require 'business_central/version'

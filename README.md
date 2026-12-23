@@ -22,6 +22,8 @@ Or install it yourself as:
 
 ## Basic Usage
 
+For a runnable Rails OAuth2 sign-in and vendors demo, see [example](example/README.md).
+
 This gem supports both basic and OAuth2 authentication methods:
 
 https://docs.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/endpoints-apis-for-dynamics
@@ -81,10 +83,14 @@ token = client.request_token(params[:code], oauth_token_callback: redirect_url)
 client.authorize_from_token(
     token: token.token,
     refresh_token: token.refresh_token,
-    expires_at: DateTime.current + 3600,
+    expires_at: token.expires_at,
     expires_in: 3600
 )
 ```
+
+Refresh an installed token with `client.refresh_token`. The returned token also becomes
+`client.access_token`; persist its `token`, `refresh_token`, and `expires_at` values
+for later use. Tokens expose `expired?` to check their expiration.
 
 ### Calling objects
 

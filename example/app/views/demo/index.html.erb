@@ -1,0 +1,7 @@
+<p>Sign in with Microsoft to fetch vendors from your Business Central company.</p>
+<% if session[:bc_token] %>
+  <p><%= link_to 'View vendors', vendors_path %></p>
+  <%= button_to 'Sign out of demo', logout_path, method: :delete %>
+<% else %>
+  <%= button_to 'Sign in with Microsoft', login_path %>
+<% end %>
