@@ -1,10 +1,11 @@
 source 'https://rubygems.org'
 
-gem 'railties', '~> 8.1'
 gem 'actionpack', '~> 8.1'
-gem 'puma', '~> 7.2'
 gem 'business-central', path: '..'
+gem 'puma', '~> 7.2'
+gem 'railties', '~> 8.1'
 
 group :test do
+  gem 'minitest', '~> 5.0'
   gem 'webmock', '~> 3.12'
 end
