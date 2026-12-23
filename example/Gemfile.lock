@@ -95,7 +95,7 @@ GEM
     prism (2.3.0-x86_64-linux-gnu)
     prism (2.3.0-x86_64-linux-musl)
     public_suffix (7.0.5)
-    puma (6.6.1)
+    puma (7.2.1)
       nio4r (~> 2.0)
     racc (1.8.1)
     rack (3.2.9)
@@ -161,7 +161,7 @@ PLATFORMS
 DEPENDENCIES
   actionpack (~> 8.1)
   business-central!
-  puma (~> 6.0)
+  puma (~> 7.2)
   railties (~> 8.1)
   webmock (~> 3.12)
 
