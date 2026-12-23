@@ -20,13 +20,14 @@ class DemoController < ActionController::Base
   end
 
   def callback
-    expected_state = session.delete(:oauth_state)
+    expected_state = session[:oauth_state]
     unless expected_state.present? && params[:state].is_a?(String) &&
            ActiveSupport::SecurityUtils.secure_compare(expected_state, params[:state])
       return render plain: 'Invalid OAuth state. Start sign-in again.', status: :bad_request
     end
     if params[:error].present? || params[:code].blank?
-      return render plain: 'Authorization was not completed. Start sign-in again.', status: :bad_request
+      return render plain: 'Authorization was not completed. Start sign-in again.',
+                    status: :bad_request
     end
 
     token = client.request_token(params[:code], oauth_token_callback: redirect_uri)
@@ -52,11 +53,12 @@ class DemoController < ActionController::Base
 
   def client
     @client ||= BusinessCentral::Client.new(
-      application_id: ENV.fetch('BC_APPLICATION_ID'), 
+      application_id: ENV.fetch('BC_APPLICATION_ID'),
       secret_key: ENV.fetch('BC_SECRET_KEY'),
       oauth2_login_url: "https://login.microsoftonline.com/#{ENV.fetch('BC_TENANT_ID')}",
-      url: ENV.fetch('BC_API_URL'), 
-      default_company_id: ENV.fetch('BC_COMPANY_ID')
+      url: ENV.fetch('BC_API_URL'),
+      default_company_id: ENV.fetch('BC_COMPANY_ID'),
+      debug: ENV.fetch('BC_DEBUG', false)
     )
   end
 
@@ -66,8 +68,8 @@ class DemoController < ActionController::Base
 
   def store_token(token)
     session[:bc_token] = {
-      token: token.token, 
-      refresh_token: token.refresh_token, 
+      token: token.token,
+      refresh_token: token.refresh_token,
       expires_at: token.expires_at
     }
   end
